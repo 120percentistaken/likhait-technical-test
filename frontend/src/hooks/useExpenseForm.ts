@@ -48,6 +48,17 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
     if (!formData.date) {
       newErrors.date = "Date is required";
     }
+    //Added Prevent Future Dates- expenses can only be for present and past
+    else {
+      // Parse the date string as local time to avoid UTC timezone shift 
+        const [year, month, day] = formData.date.split("-").map(Number); 
+        const selectedDate = new Date(year, month - 1, day); 
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+          if (selectedDate > today) {
+            newErrors.date = "Expense date cannot be in the future";
+            }
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;

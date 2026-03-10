@@ -2,11 +2,13 @@
  * Form component for adding/editing expenses
  */
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { ExpenseFormData } from "../types";
-import { EXPENSE_CATEGORIES } from "../constants/categories";
 import { TextField, SelectBox, Button } from "../vibes";
 import { useExpenseForm } from "../hooks/useExpenseForm";
+// Import fetchCategories to validate category names against existing categories
+import { fetchCategories } from "../services/api"; 
+import { formatDate } from "../utils/expenseUtils";
 
 interface ExpenseFormProps {
   initialData?: Partial<ExpenseFormData>;
@@ -27,6 +29,16 @@ export function ExpenseForm({
       onSubmit,
     });
 
+    // Added Fetch categories dynamically from the backend instead of using hardcoded list 
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]); 
+
+  useEffect(() => { 
+    // Added Load categories when the form mounts so the dropdown is always up to date 
+    fetchCategories() 
+      .then(setCategories) 
+      .catch((err) => console.error("Failed to load categories:", err));
+  }, []); 
+
   const formStyle: React.CSSProperties = {
     display: "flex",
     flexDirection: "column",
@@ -39,10 +51,12 @@ export function ExpenseForm({
     marginTop: "0.5rem",
   };
 
-  const categoryOptions = EXPENSE_CATEGORIES.map((category) => ({
-    value: category,
-    label: category,
-  }));
+  // Added/Changed Build category options from the dynamically fetched list 
+  const categoryOptions = categories.map((category) => ({ 
+    value: category.name, 
+    label: category.name, 
+  })); 
+
 
   return (
     <form onSubmit={handleSubmit} style={formStyle}>
@@ -83,6 +97,8 @@ export function ExpenseForm({
         label="Date"
         type="date"
         value={formData.date}
+        // Added Restrict the date picker to today or earlier // 
+        max={formatDate(new Date())} 
         onChange={(e) => handleChange("date", e.target.value)}
         error={errors.date}
         fullWidth
