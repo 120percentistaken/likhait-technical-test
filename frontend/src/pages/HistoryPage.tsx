@@ -8,12 +8,15 @@ import { CalendarExpenseTable } from "../components/CalendarExpenseTable";
 import { ExpenseForm } from "../components/ExpenseForm";
 import { Modal, Button } from "../vibes";
 import { COLORS } from "../constants/colors";
+//Added import for AddCategoryModal
+import { AddCategoryModal } from "../components/AddCategoryModal";
 
 const HistoryPage: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
+  //Added state to control AddCategoryModal visibility
+  const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
   // Get year and month from URL params, default to current date if not provided
   const getInitialYearMonth = () => {
     const params = new URLSearchParams(window.location.search);
@@ -71,16 +74,30 @@ const HistoryPage: React.FC = () => {
     updateURL(selectedYear, month);
   };
 
-  const handleAddExpense = async (data: ExpenseFormData) => {
-    try {
-      await createExpense(data);
-      setIsModalOpen(false);
-      fetchExpenses();
-    } catch (error) {
-      console.error("Error creating expense:", error);
-      throw error;
-    }
-  };
+ const handleAddExpense = async (data: ExpenseFormData) => {
+  try {
+    await createExpense(data);
+    setIsModalOpen(false);
+
+    // Added Navigate to the month of the newly created expense
+    // so the user can see it immediately after adding
+    const expenseDate = new Date(data.date);
+    const newYear = expenseDate.getFullYear();
+    const newMonth = expenseDate.getMonth() + 1;
+
+    setSelectedYear(newYear);
+    setSelectedMonth(newMonth);
+    updateURL(newYear, newMonth);
+  } catch (error) {
+    console.error("Error creating expense:", error);
+    throw error;
+  }
+};
+
+// After a category is added, refetch expenses to reflect any updates
+const handleCategoryAdded = () => { 
+  fetchExpenses(); 
+};
 
   // Calculate category breakdown
   const categoryData = expenses.reduce(
@@ -148,9 +165,16 @@ const HistoryPage: React.FC = () => {
             onYearChange={handleYearChange}
           />
         </div>
+       {/* Added buttons to open AddCategoryModal and ExpenseForm modal
+       and passed handleCategoryAdded to AddCategoryModal to refresh data after adding a category */}
+       <div style={{ display: "flex", gap: "0.5rem" }}>
+        <Button variant="secondary" onClick={() => setIsAddCategoryModalOpen(true)}>
+          Add Category
+        </Button>
         <Button variant="primary" onClick={() => setIsModalOpen(true)}>
           Add Expense
         </Button>
+</div>
       </div>
 
       <MonthNavigation
@@ -188,7 +212,12 @@ const HistoryPage: React.FC = () => {
           onSubmit={handleAddExpense}
           onCancel={() => setIsModalOpen(false)}
         />
-      </Modal>
+      </Modal> {/* Modal for adding a new category */}
+      <AddCategoryModal
+        isOpen={isAddCategoryModalOpen}
+        onClose={() => setIsAddCategoryModalOpen(false)}
+        onCategoryAdded={handleCategoryAdded}
+      />
     </div>
   );
 };
